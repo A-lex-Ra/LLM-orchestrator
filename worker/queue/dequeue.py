@@ -12,6 +12,9 @@ This keeps the system simple and predictable.
 
 from queues.redis_client import queue_key, RedisContainer
 from typing import Optional
+from utils.logger import get_logger
+
+logger = get_logger(__name__)
 
 
 def dequeue_job(redis_container: RedisContainer, priority: str, timeout: int = 5) -> Optional[str]:
@@ -28,4 +31,5 @@ def dequeue_job(redis_container: RedisContainer, priority: str, timeout: int = 5
         return None
 
     _, job_id = item
+    logger.info("job dequeued: %s", job_id, extra={"event": "job_dequeued"})
     return job_id

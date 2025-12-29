@@ -13,6 +13,9 @@ import uuid
 import redis
 from queues.redis_client import queue_key, job_key
 from queues.schemas.job import JobCreate, JobInternal
+from utils.logger import get_logger
+
+logger = get_logger("enqueue")
 
 
 def enqueue_job(payload: JobCreate, queue_name: str, r: redis.Redis) -> str:
@@ -28,11 +31,10 @@ def enqueue_job(payload: JobCreate, queue_name: str, r: redis.Redis) -> str:
         created_at=time.time(),
     )
     # Persist job metadata in a Redis hash
-
     r.hset(job_key(job_id), mapping=job.model_dump())
+    logger.info("job created: %s", job_id, extra={"event": "job_created"})
 
     # Push the job ID to the tail of the priority queue
-
     r.rpush(queue_key(queue_name), job_id)
-
+    logger.info("job enqueued: %s", job_id, extra={"event": "job_enqueued"})
     return job_id

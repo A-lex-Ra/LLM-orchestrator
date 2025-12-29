@@ -14,10 +14,10 @@ Architectural constraints:
 - Worker does NOT deduplicate.
 """
 
-import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
+from worker.observability.metrics import init_metrics
 from worker.queue.dequeue import dequeue_job
 from queues.redis_client import RedisContainer, job_key, result_key
 from worker.backends.base import BaseBackend
@@ -64,6 +64,7 @@ class WorkerRuntime:
             self.max_concurrency,
         )
         self.redis_container.init_redis_from_env()
+        init_metrics("worker", self.redis_container.get_redis())
 
         while not self._shutdown:
             try:
@@ -106,9 +107,11 @@ class WorkerRuntime:
 
             r.set(result_key(job_id), result)
             r.hset(job_key(job_id), "status", "completed")
+            logger.info("job completed: %s", job_id, extra={"event": "job_completed",
+                                                            "latency": time.time() - float(job_data["created_at"])})
 
         except Exception as e:
-            logger.exception("Job %s failed", job_id)
+            logger.exception("Job %s failed, exception: %s", job_id, str(e), extra={"event": "job_failed"})
 
             r.hset(job_key(job_id), mapping={
                 "status": "failed",

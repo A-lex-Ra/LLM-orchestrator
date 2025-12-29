@@ -1,29 +1,30 @@
-# utils/logger.py
 """
 Centralized logging configuration for the control plane and worker services.
 
 Objectives:
-- Standardized structured logging (JSON-friendly).
-- Human-readable console output for development.
-- Extensible hooks for future metrics integration (counters, histograms).
+- Structured logging (JSON-first).
+- Optional human-readable console output for development.
+- Extensible hooks for future metrics integration.
 - Thread-safe and idempotent initialization.
 """
 
 import logging
 import os
+import json
+import sys
+from datetime import datetime
 from typing import Optional
 
 LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO").upper()
-# ENV = os.getenv("ENV", "dev").lower()
+LOG_FORMAT = os.getenv("LOG_FORMAT", "json").lower()  # "json" | "console"
 
 
 class BaseMetricsHook:
     """
     Abstract base class for integrating metric recording with log events.
-    Implement `emit` to record specific metrics (e.g., increment error counters).
     """
+
     def emit(self, record: logging.LogRecord) -> None:
-        # No-op by default. Replace in runtime with real metrics client.
         return
 
 
@@ -40,8 +41,19 @@ def _attach_metrics(record: logging.LogRecord) -> None:
         try:
             _metrics_hook.emit(record)
         except Exception:
-            # Metrics must not break logging
             pass
+
+
+class JsonFormatter(logging.Formatter):
+    def format(self, record: logging.LogRecord) -> str:
+        payload = {
+            "ts": datetime.fromtimestamp(record.created).isoformat(),
+            "level": record.levelname,
+            "logger": record.name,
+            "message": record.getMessage(),
+        }  # no extra fields printed
+
+        return json.dumps(payload, ensure_ascii=False)
 
 
 def get_logger(name: str) -> logging.Logger:
@@ -51,24 +63,28 @@ def get_logger(name: str) -> logging.Logger:
     """
     logger = logging.getLogger(name)
     if logger.handlers:
-        return logger  # already configured
+        return logger
 
     logger.setLevel(LOG_LEVEL)
 
-    # Console handler
-    ch = logging.StreamHandler()
-    fmt = "<%(asctime)s> %(levelname)s [%(name)s] %(message)s"
-    ch.setFormatter(logging.Formatter(fmt))
-    logger.addHandler(ch)
+    handler = logging.StreamHandler(sys.stdout)
 
-    # Attach filter to call metrics hook
+    if LOG_FORMAT == "json":
+        handler.setFormatter(JsonFormatter())
+    else:
+        handler.setFormatter(
+            logging.Formatter(
+                "<%(asctime)s> %(levelname)s [%(name)s] %(message)s"
+            )
+        )
+
+    logger.addHandler(handler)
+
     class MetricsFilter(logging.Filter):
-        def filter(self, record):
+        def filter(self, record: logging.LogRecord) -> bool:
             _attach_metrics(record)
             return True
 
     logger.addFilter(MetricsFilter())
-
-    # Avoid propagation to root handlers (prevent double logging)
     logger.propagate = False
     return logger

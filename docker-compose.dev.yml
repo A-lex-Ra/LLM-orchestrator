@@ -1,6 +1,28 @@
-version: '3.8'
-
 services:
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:latest
+    command: [ "--config=/etc/otelcol/config.yaml" ]
+    volumes:
+      - ./observability/otel-collector.yaml:/etc/otelcol/config.yaml
+    ports:
+      - "4317:4317"   # OTLP gRPC
+      - "4318:4318"   # OTLP HTTP
+      - "9464:9464"   # Prometheus scrape
+
+  prometheus:
+    image: prom/prometheus:latest
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3001:3000"
+    depends_on:
+      - prometheus
+
   redis:
     image: redis:alpine
     ports:
@@ -21,6 +43,8 @@ services:
       - REDIS_URL=redis://redis:6379/0
       - LOG_LEVEL=DEBUG
     depends_on:
+      otel-collector:
+        condition: service_started
       redis:
         condition: service_healthy
 
@@ -35,5 +59,8 @@ services:
       - WORKER_ID=worker-1
       - LOG_LEVEL=DEBUG
     depends_on:
+      otel-collector:
+        condition: service_started
       redis:
         condition: service_healthy
+

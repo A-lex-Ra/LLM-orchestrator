@@ -9,12 +9,15 @@ Initialization sequence:
 """
 
 import os
-import logging
 
 from worker.runtime import WorkerRuntime
 from worker.backends.loader import load_backend
 from utils.logger import get_logger
+from utils.observability.otel import init_metrics as init_otel_metrics
+from utils.observability.tracing import init_tracer
 
+init_otel_metrics("worker")
+init_tracer("worker")
 logger = get_logger(__name__)
 
 
