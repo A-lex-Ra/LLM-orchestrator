@@ -3,6 +3,7 @@ import os
 from worker.backends.base import BaseBackend
 from worker.backends.ollama import OllamaBackend
 from worker.backends.dev import DevBackend
+from worker.backends.hf_local import HFLocalBackend
 
 
 def load_backend() -> BaseBackend:
@@ -14,5 +15,8 @@ def load_backend() -> BaseBackend:
 
     if backend_type == "ollama":
         return OllamaBackend()
+    elif backend_type in ("hf_local", "hf"):
+        # Optionally allow model selection via HF_MODEL_ID env var or job.model_id
+        return HFLocalBackend()
     elif backend_type == "dev":
         return DevBackend()
