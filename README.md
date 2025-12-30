@@ -76,10 +76,6 @@ curl http://localhost:8000/jobs/<job_id>/result
 
 All runtime configuration is from environment variables (control plane and worker images). Example highlights:
 
-**Control plane**
-
-* `OTEL_EXPORTER_OTLP_ENDPOINT` (collector address)
-
 **Worker**
 
 * `WORKER_QUEUE` (`high|normal|low`) — the queue the worker consumes
@@ -146,7 +142,7 @@ For demo / small production, **Cloud Run (managed)** is recommended (faster to o
 **Notes**
 
 * For GPU-backed heavy inference, use GCE GPU VMs or GKE node pools with GPU; workers are the same container image configured with `BACKEND` to use local GPU resources.
-* Keep `docker-compose.yml` marked as **dev-only** in README and DO NOT use it for production.
+* Keep `docker-compose.dev.yml` marked as **dev-only** in README and DO NOT use it for production.
 
 ---
 
@@ -197,8 +193,10 @@ For demo / small production, **Cloud Run (managed)** is recommended (faster to o
 
 ## License
 
-MIT
+`MIT`
 
 ---
 
 ## Contact
+
+`rastorguev2047@gmail.com`
