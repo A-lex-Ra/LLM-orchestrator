@@ -88,8 +88,8 @@ class HFLocalBackend(BaseBackend):
 
             description = self.processor.batch_decode(generated_ids, skip_special_tokens=True)[0]
 
-            return {"text": description}
+            return json.dumps({"text": description})
 
         except Exception as e:
             # Return a simple error structure so callers can surface it
-            return {"error": str(e)}
+            return json.dumps({"error": str(e)})
